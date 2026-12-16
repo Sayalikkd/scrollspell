@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scrollspell</title>
+<meta name="claude:search" content="Scrollspell is a daily word game played inside a feed that ends. You scroll columns of letter tiles up to a wire where a small wren sits, tap the letters touching the wire, and keep five words before the feed runs out. The sky turns from day to night as you go. A finite alternative to doomscrolling, for people who like Wordle-style daily puzzles.">
+<meta name="description" content="A daily word game in a feed that ends. Scroll, snag letters off the wire, keep five words.">
+<meta property="og:title" content="Scrollspell">
+<meta property="og:description" content="The feed that ends. Scroll, snag letters, keep five words.">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7cc7f2">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Lilita;src:url(lilita.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{--ink:#1b2146;--sun:#ffd84f;--paper:#fffdf6;--sky:#7cc7f2;--on:#1b2146;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 6px #fff}
+h1,h2,.big{font-family:Lilita,Impact,sans-serif;font-weight:400;line-height:1;margin:0}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* game */
+#game{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header{display:flex;align-items:center;gap:14px;width:100%;max-width:480px;margin:auto;padding:10px 14px;color:var(--on)}
+header h1{font-size:24px}
+#track{flex:1;margin:0 8px 0 10px;height:6px;border-radius:3px;background:currentColor;position:relative;opacity:.9}
+#orb{position:absolute;top:50%;left:0;width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--sun);border:3px solid var(--ink)}
+.icon{width:44px;height:44px;margin:-6px -8px;display:grid;place-items:center}
+.icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#feed{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#feed:active{cursor:grabbing}
+#lanes{position:absolute;inset:0;width:100%;max-width:480px;margin:auto;padding:0 8px}
+.tile{position:absolute;padding:0;border-radius:12px;background:var(--paper);color:var(--ink);will-change:transform}
+.tile.v{background:var(--sun)}
+.tile b{position:absolute;left:0;right:0;top:0;text-align:center;font:400 44px/52px Lilita,Impact,sans-serif;text-transform:uppercase}
+.tile.on{box-shadow:0 0 0 4px var(--ink);z-index:2}
+.tile.gone{opacity:.28}
+.tile.used{background:none;box-shadow:inset 0 0 0 2px var(--on);opacity:.4}
+.tile.used b{opacity:0}
+#wire{position:absolute;left:0;right:0;height:5px;background:var(--ink);z-index:3;pointer-events:none}
+.sit{position:absolute;bottom:3px;width:58px;height:52px;pointer-events:none}
+#wren{left:0;transition:left .28s cubic-bezier(.3,0,.4,1);z-index:4}
+#wren.hop svg{animation:hop .28s}
+#wren.no svg{animation:no .3s}
+@keyframes hop{50%{transform:translateY(-34px) rotate(-8deg)}}
+@keyframes no{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+#ground{position:absolute;left:0;right:0;height:900px}
+#ground svg{display:block;width:100%;height:170px}
+#ground p{margin:0;background:#10142f;height:730px}
+#tip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:22px;z-index:6;width:max-content;max-width:92%;text-align:center;font-weight:600;pointer-events:none;transition:opacity .25s}
+footer{background:var(--ink);color:#fff;z-index:5}
+footer>div{max-width:480px;margin:auto;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
+#kept{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0;padding:0;list-style:none}
+#kept li{height:26px;border-radius:7px;background:#313a70;font-size:13px;font-weight:700;display:grid;place-items:center;overflow:hidden;white-space:nowrap}
+#kept li.f{background:var(--sun);color:var(--ink)}
+#word{height:58px;display:flex;align-items:center;justify-content:center;font:400 38px/1 Lilita,Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+#word.l{font-size:29px}
+#word.e{font:500 16px/1.3 Figtree,sans-serif;text-transform:none;letter-spacing:0;color:#c3cbf5;text-align:center}
+.row{display:flex;gap:8px}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;background:#313a70;color:#fff;font-weight:700}
+.btn.go{flex:1;background:var(--sun);color:var(--ink)}
+.btn:disabled{background:#262d5a;color:#929bd0;cursor:default}
+footer :focus-visible,.night :focus-visible{outline-color:#fff;box-shadow:none}
+
+/* covers */
+.cover{position:fixed;inset:0;z-index:10;overflow-y:auto;background:#7cc7f2}
+.cover{overflow-x:clip}.in{width:100%;max-width:480px;margin:auto;padding:26px 20px 34px;position:relative}
+#intro .in{min-height:100%;display:flex;flex-direction:column}
+#intro h1{font-size:clamp(50px,15.5vw,74px);letter-spacing:-.01em}
+#intro .sub{font-size:20px;font-weight:600;margin:8px 0 0;max-width:20em;line-height:1.3}
+#pic{display:block;overflow:visible;width:100vw;max-width:none;margin-left:calc(50% - 50vw);height:250px;margin-top:10px}
+#intro ul{margin:14px 0 22px;padding:0;list-style:none;display:grid;gap:10px}
+#intro li{font-size:17px;line-height:1.35}
+#intro li b{font-weight:800}
+.cover .btn{width:100%;font-size:18px;min-height:56px;background:var(--ink)}
+.link{min-height:44px;text-decoration:underline;text-underline-offset:3px;font-weight:600;align-self:center;padding:0 10px}
+.night{background:#1b2146;color:#fff}
+.night .in{padding-top:30px}
+.night .hill{display:block;width:100vw;max-width:none;margin-left:calc(50% - 50vw);height:190px}
+#end h2{font-size:38px;margin-top:4px}
+#say{margin:8px 0 20px;font-size:17px;color:#d4daf9}
+.score{display:flex;align-items:flex-end;gap:16px;margin-bottom:8px}
+.score .big{flex:none;font-size:86px;color:var(--sun)}
+.score p{margin:0 0 8px;font-size:17px;line-height:1.35}
+.bar{height:14px;border-radius:7px;background:#313a70;margin:0 0 22px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sun);border-radius:7px}
+h3{font-size:17px;margin:0 0 8px;font-weight:700}
+.ws{display:grid;gap:5px;margin:0 0 22px;padding:0;list-style:none}
+.ws li{display:flex;gap:4px;align-items:center}
+.ws i{font:400 20px/32px Lilita,Impact,sans-serif;width:30px;height:32px;border-radius:6px;background:var(--paper);color:var(--ink);text-align:center;text-transform:uppercase}
+.ws i.v{background:var(--sun)}
+.ws span{margin-left:auto;font-weight:700}
+.ws.dim i{background:#313a70;color:#fff}
+#end .btn{background:#313a70;margin-top:8px}
+#end .btn.go{background:var(--sun);flex:none}
+#foot{color:#c3cbf5;margin:18px 0 0}
+@media(max-height:640px){#pic{height:170px}#word{height:46px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="bird" viewBox="0 0 58 52">
+<path d="M15 31 1 8l9-3 13 17z" fill="#5d3a22"/>
+<path d="M26 44v7M33 44v7" stroke="#1b2146" stroke-width="3" stroke-linecap="round"/>
+<path d="M10 29c2 11 11 17 21 17 12 0 19-8 18-20C48 14 42 8 34 9c-8 1-10 8-15 13-3 3-7 4-9 7z" fill="#9a6238"/>
+<path d="M22 42c12 5 25-1 26-15-1-4-4-6-8-5-3 9-10 15-18 20z" fill="#f6dcb4"/>
+<path d="M13 30c7-5 15-6 20-3-2 8-10 12-17 9z" fill="#6f4528"/>
+<path d="M47 20l10 2-10 4z" fill="#ff8a3d"/>
+<path d="M31 15c4-3 9-3 13 0" stroke="#f6dcb4" stroke-width="3" fill="none" stroke-linecap="round"/>
+<circle cx="40" cy="20" r="3" fill="#1b2146"/><circle cx="41" cy="19" r="1" fill="#fff"/>
+</symbol>
+<symbol id="zbird" viewBox="0 0 58 40">
+<path d="M12 24 1 8l9-3 11 13z" fill="#5d3a22"/>
+<path d="M7 28c0 8 11 11 23 11s22-4 22-14S44 8 33 9 8 16 7 28z" fill="#9a6238"/>
+<path d="M24 37c12 3 27-1 28-11-2-4-6-5-10-3-4 7-10 11-18 14z" fill="#f6dcb4"/>
+<path d="M51 22l7 3-7 3z" fill="#ff8a3d"/><path d="M39 20c2 3 5 3 7 0" stroke="#1b2146" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+</symbol></defs></svg>
+
+<main id="game" aria-label="Scrollspell game">
+<header><h1>Scrollspell</h1><div id="track" role="progressbar" aria-label="Feed scrolled" aria-valuemin="0" aria-valuemax="100"><div id="orb"></div></div>
+<button class="icon" id="snd" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button></header>
+<div id="feed"><div id="lanes"></div>
+<div id="ground"><svg viewBox="0 0 480 170" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90C90 40 170 60 250 84s160 10 230-22v110H0z" fill="#10142f"/></svg><p></p></div>
+<div id="wire"><div class="sit" id="wren"><svg width="58" height="52" aria-hidden="true"><use href="#bird"/></svg></div></div>
+<div id="tip" role="status"></div></div>
+<footer><div><ol id="kept" aria-label="Kept words"></ol><div id="word" aria-live="polite"></div>
+<div class="row"><button class="btn" id="undo">Drop letter</button><button class="btn go" id="keep">Keep word</button></div></div></footer>
+<div class="sr" id="live" aria-live="polite"></div>
+</main>
+
+<section class="cover" id="intro" aria-label="How to play"><div class="in">
+<h1>Scrollspell</h1><p class="sub">A daily word game in a feed that ends.</p>
+<svg id="pic" viewBox="0 0 480 285" aria-hidden="true"></svg>
+<ul><li><b>Scroll.</b> The feed only goes down. Tall tiles stay on the wire longer.</li>
+<li><b>Tap letters on the wire</b> to spell. Catch them in order; each tile works once.</li>
+<li><b>Keep five words</b> before the feed runs out. A word scores its length times itself, so 7 letters beat two 4s.</li></ul>
+<button class="btn" id="start" disabled>Loading today’s feed…</button>
+<button class="link" id="prac0">Try a practice feed first</button>
+</div></section>
+
+<section class="cover night" id="end" hidden aria-label="Result"><div class="in">
+<svg class="hill" viewBox="0 0 480 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g id="stars" fill="#fff"></g><circle cx="372" cy="50" r="27" fill="#ffe9a8"/><circle cx="361" cy="44" r="23" fill="#1b2146"/><path d="M-700 150C-300 90 80 110 240 136s500 0 940-30v90H-700z" fill="#10142f"/><path d="M70 92l34-27 34 27v38H70z" fill="#2d366e"/><path d="M62 96l42-34 42 34" fill="none" stroke="#4a56a0" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><rect x="94" y="97" width="20" height="18" rx="2" fill="#ffd84f"/><use href="#zbird" x="215" y="100" width="52" height="36"/><text x="272" y="96" font-family="Lilita,sans-serif" font-size="18" fill="#c3cbf5">z</text><text x="285" y="80" font-family="Lilita,sans-serif" font-size="25" fill="#c3cbf5">z</text></svg>
+<h2 id="rank" tabindex="-1"></h2><p id="say"></p>
+<div class="score"><div class="big" id="pts"></div><p id="of"></p></div><div class="bar"><i id="fill"></i></div>
+<h3>Your words</h3><ul class="ws" id="mine"></ul>
+<button class="btn go" id="share">Copy result to share</button>
+<button class="btn" id="showbest" aria-expanded="false">Show the wren’s words</button>
+<div id="bestbox" hidden><h3 style="margin-top:20px">The wren’s words</h3><ul class="ws dim" id="best"></ul></div>
+<button class="btn" id="prac1">Play a practice feed</button>
+<p id="foot"></p></div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),LEN=48,END=LEN-1.6,DAILY=400,MAXW=5;
+const LAUNCH=[2026,11,16]; // feed number 1 (month is zero-based)
+const RANKS=[[1,'Nightingale','You matched the wren or better. It is pretending to be asleep.'],[.75,'Owl','Wide awake and very hard to fool.'],[.55,'Magpie','You know a shiny letter when you see one.'],[.38,'Sparrow','Quick, tidy, and never far from the next word.'],[.2,'Fledgling','You’re off the branch. Let a longer word build next time.'],[0,'Egg','Everyone starts here. Tomorrow, hatch.']];
+const store={get(k){try{return JSON.parse(localStorage.getItem('scrollspell:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('scrollspell:'+k,JSON.stringify(v))}catch(e){}}};
+const now=new Date(),today=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(...LAUNCH))/864e5);
+const dayNo=Math.max(0,today);
+const vowel=c=>'aeiou'.includes(c),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let feeds,words,S=null,tiles=[],tick=34,wireY=120,laneW=90,vel=0,raf=0,tipT,sound=store.get('sound')!==false,ctx;
+
+/* sky from day to night */
+const SKY=[[0,124,199,242],[.35,255,214,140],[.62,245,139,104],[.82,122,66,122],[1,27,33,70]];
+function sky(p){let i=1;while(i<SKY.length-1&&p>SKY[i][0])i++;const a=SKY[i-1],b=SKY[i],k=Math.min(1,(p-a[0])/(b[0]-a[0]));return`rgb(${[1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*k))})`}
+
+/* sound */
+function chirp(f,g=f*1.5,d=.09,at=0){if(!sound)return;try{ctx=ctx||new(window.AudioContext||webkitAudioContext)();ctx.resume();const t=ctx.currentTime+at,o=ctx.createOscillator(),v=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(g,t+d);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.07,t+.015);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v).connect(ctx.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+function paintSound(){$('snd').setAttribute('aria-pressed',sound);$('waves').style.display=sound?'':'none'}
+
+function tip(t,ms=2600){clearTimeout(tipT);$('tip').textContent=t;$('tip').style.opacity=t?1:0;if(t&&ms)tipT=setTimeout(()=>$('tip').style.opacity=0,ms)}
+
+/* state: p = scroll position in ticks, used = caught tile ids, cur = ids in the current word, kept = words */
+function begin(mode){
+  const idx=mode==='daily'?dayNo%DAILY:DAILY+(Math.random()*(feeds.length-DAILY)|0);
+  const old=mode==='daily'&&store.get('day'+dayNo);
+  if(old&&old.done){S=old;return finish(true)}
+  S=old||{mode,idx,p:0,used:[],cur:[],kept:[],lane:2,done:false};
+  $('lanes').textContent='';tiles=[];
+  feeds[idx].f.forEach((str,l)=>{let t=0;for(const m of str.matchAll(/([a-z])(\d)/g)){const h=+m[2],el=document.createElement('button'),b=document.createElement('b');b.textContent=m[1];el.append(b);el.className='tile'+(vowel(m[1])?' v':'');el.tabIndex=-1;el.dataset.i=tiles.length;el.setAttribute('aria-label',m[1].toUpperCase());$('lanes').append(el);tiles.push({c:m[1],l,s:t,e:t+h,el,b});t+=h}});
+  $('intro').hidden=$('end').hidden=true;vel=0;size();paintTray();
+  $('tip').dataset.first='1';tip(S.p?'Welcome back. Your feed waited.':matchMedia('(pointer:coarse)').matches?'Tap a letter on the wire, or swipe up':'Click letters on the wire, or press 1 to 5. Scroll for more.',6000);
+}
+function save(){if(S.mode==='daily')store.set('day'+dayNo,S)}
+const onWire=i=>tiles[i].s<=S.p&&S.p<tiles[i].e;
+const text=()=>S.cur.map(i=>tiles[i].c).join('');
+
+function size(){const r=$('feed').getBoundingClientRect();wireY=Math.max(58,Math.round(r.height*.19));tick=Math.min(44,Math.max(27,r.height/14.5));laneW=($('lanes').clientWidth-16)/5;
+  for(const t of tiles){t.el.style.width=laneW-6+'px';t.el.style.height=(t.e-t.s)*tick-6+'px';t.el.style.left=8+t.l*laneW+3+'px'}
+  $('wire').style.top=wireY+'px';if(S)draw()}
+let lastRow='';
+function draw(){
+  const h=$('feed').clientHeight,prog=S.p/END;
+  tiles.forEach((t,i)=>{const y=wireY+(t.s-S.p)*tick+3,H=(t.e-t.s)*tick-6,vis=y<h+20&&y+H>-20;t.el.style.visibility=vis?'':'hidden';if(!vis)return;
+    t.el.style.transform=`translateY(${y}px)`;
+    t.b.style.transform=`translateY(${Math.max(0,Math.min(H-52,wireY+6-y))}px)`;
+    const on=onWire(i),u=S.used.includes(i);t.el.classList.toggle('on',on&&!u);t.el.classList.toggle('gone',S.p>=t.e&&!u);t.el.classList.toggle('used',u);t.el.tabIndex=on&&!u?0:-1});
+  $('ground').style.transform=`translateY(${wireY+(LEN-S.p)*tick-30}px)`;
+  const root=document.documentElement.style;root.setProperty('--sky',sky(prog));root.setProperty('--on',prog>.7?'#fff':'#1b2146');
+  $('wire').style.background=prog>.7?'#fff':'';
+  $('orb').style.left=prog*100+'%';$('orb').style.background=prog>.8?'#fff':'';$('track').setAttribute('aria-valuenow',Math.round(prog*100));
+  const L=$('lanes').getBoundingClientRect().left-$('feed').getBoundingClientRect().left;
+  /* the wren steps aside when a letter is about to slip up past the wire beneath it */
+  const clear=l=>tiles.some((t,i)=>t.l===l&&onWire(i)&&(S.used.includes(i)||(t.e-S.p)*tick>50));
+  const perch=[S.lane,S.lane+1,S.lane-1,S.lane+2,S.lane-2,S.lane+3,S.lane-3,S.lane+4,S.lane-4].find(l=>l>=0&&l<5&&clear(l))??S.lane;
+  $('wren').style.left=L+8+perch*laneW+laneW/2-29+'px';
+  const row=tiles.filter((t,i)=>onWire(i)&&!S.used.includes(i)).map(t=>t.c.toUpperCase()).join(' ');
+  if(row!==lastRow){lastRow=row;clearTimeout(draw.t);draw.t=setTimeout(()=>$('live').textContent='On the wire: '+(row||'nothing'),500)}
+}
+function bottom(){return S.p>=END-.01}
+function move(d){if(d<=0||!S||S.done)return;const was=bottom();S.p=Math.min(END,S.p+d);if($('tip').dataset.first){$('tip').dataset.first='';tip('')}draw();if(!was&&bottom()){vel=0;paintTray();tip('That’s the bottom. Use what’s left on the wire.',5000)}}
+function glide(){raf=0;if(vel<.004){vel=0;save();return}move(vel);vel*=.9;raf=requestAnimationFrame(glide)}
+
+function grab(i){
+  if(!S||S.done)return;const t=tiles[i];
+  if(S.used.includes(i))return;
+  if(S.p>=t.e)return tip('That one got away. The feed only goes down.');
+  if(!onWire(i))return tip('Scroll that letter up to the wire first');
+  if(S.cur.length>=12)return tip('12 letters is the limit');
+  vel=0;S.used.push(i);S.cur.push(i);S.lane=t.l;hop();chirp(900+S.cur.length*130);tip('');save();draw();paintTray();
+}
+function hop(c='hop'){const w=$('wren');w.classList.remove('hop','no');void w.offsetWidth;w.classList.add(c)}
+function paintTray(){
+  $('kept').replaceChildren(...Array.from({length:MAXW},(_,i)=>{const li=document.createElement('li'),w=S.kept[i];if(w){li.textContent=w.length>8?w.slice(0,7)+'…':w;li.className='f';li.setAttribute('aria-label',w)}return li}));
+  const w=text(),good=words&&words.has(w)&&!S.kept.includes(w),W=$('word');
+  W.className=w?(w.length>9?'l':''):'e';
+  W.textContent=w||(bottom()?'Nothing more below. Finish when you’re ready.':S.kept.length?`${MAXW-S.kept.length} more ${MAXW-S.kept.length===1?'word':'words'} to go`:'Letters you tap land here');
+  $('undo').disabled=!w;
+  const k=$('keep');
+  if(bottom()&&!good){k.textContent='Finish';k.disabled=false}
+  else{k.textContent=good?`Keep word for ${w.length*w.length} points`:S.kept.includes(w)?'Already kept':w.length>=3?'Not a word yet':'Keep word';k.disabled=!good}
+}
+function keep(){
+  const w=text();
+  if(words.has(w)&&!S.kept.includes(w)){S.kept.push(w);S.cur=[];hop();[0,.09,.18].forEach((a,i)=>chirp(1200+i*300,1700+i*300,.08,a));
+    if(S.kept.length===MAXW)return finish();
+    save();paintTray();tip(`${w.toUpperCase()} kept`)}
+  else if(bottom())finish();
+  else if(w){hop('no');tip('Not in the word list')}
+}
+function undo(){if(!S.cur.length)return;S.cur.pop();chirp(700,450);save();paintTray();tip('Dropped for good')}
+
+const score=ws=>ws.reduce((a,w)=>a+w.length*w.length,0);
+const rankOf=r=>RANKS.find(x=>r>=x[0]);
+function rows(ul,ws){ul.replaceChildren(...ws.map(w=>{const li=document.createElement('li');for(const c of w){const i=document.createElement('i');i.textContent=c;if(vowel(c))i.className='v';li.append(i)}const s=document.createElement('span');s.textContent=w.length*w.length;li.append(s);return li}))}
+function finish(again){
+  cancelAnimationFrame(raf);raf=vel=0;S.done=true;save();
+  const f=feeds[S.idx],sc=score(S.kept),r=rankOf(sc/f.b),daily=S.mode==='daily';
+  if(daily&&!again){const st=store.get('stats')||{n:0,top:0};st.n++;st.top=Math.max(st.top,sc);store.set('stats',st)}
+  const st=store.get('stats');
+  $('rank').textContent=r[1];$('say').textContent=r[2];$('pts').textContent=sc;
+  $('of').textContent=sc>f.b?`points. The wren only managed ${f.b}.`:sc===f.b?'points, level with the wren.':`points. The wren found ${f.b} in the same feed.`;
+  $('fill').style.width=Math.min(100,sc/f.b*100)+'%';
+  if(S.kept.length)rows($('mine'),S.kept);else $('mine').innerHTML='<li>No words this time.</li>';
+  rows($('best'),f.w);$('best').querySelectorAll('i').forEach(i=>i.style.width=i.parentNode.children.length>10?'26px':'');
+  $('bestbox').hidden=true;$('showbest').hidden=false;$('share').textContent='Copy result to share';
+  $('foot').textContent=(daily?'That’s all the feed there is today. A new one arrives at midnight. ':'That was practice, so it doesn’t count. ')+(st?`You’ve finished ${st.n} daily ${st.n===1?'feed':'feeds'}; your best score is ${st.top}.`:'');
+  $('intro').hidden=true;$('end').hidden=false;$('end').scrollTop=0;$('rank').focus({preventScroll:true});
+}
+async function share(){
+  const f=feeds[S.idx],sc=score(S.kept),here=/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname)?'\n'+location.origin+location.pathname:'';
+  const t=`Scrollspell ${S.mode==='daily'?'#'+(dayNo+1):'practice'} 🐦 ${rankOf(sc/f.b)[1]}\n${sc} points\n${S.kept.map(w=>'🟨'.repeat(w.length)).join('\n')}\n🌙 Done scrolling${here}`;
+  try{if(navigator.share&&matchMedia('(pointer:coarse)').matches&&here){await navigator.share({text:t});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t);$('share').textContent='Copied'}catch(e){$('share').textContent='Copying was blocked by the browser'}
+}
+
+/* input */
+let drag=null;
+const feed=$('feed');
+feed.addEventListener('pointerdown',e=>{if(e.button)return;cancelAnimationFrame(raf);raf=0;drag={y:e.clientY,y0:e.clientY,x0:e.clientX,t:e.timeStamp,v:0,on:false,id:e.pointerId}});
+feed.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.on){if(Math.abs(e.clientY-drag.y0)<8)return;drag.on=true;feed.setPointerCapture(e.pointerId);drag.y=e.clientY;drag.t=e.timeStamp;return}
+  const d=(drag.y-e.clientY)/tick,dt=Math.max(1,e.timeStamp-drag.t);drag.v=.6*drag.v+.4*(d/dt*16);drag.y=e.clientY;drag.t=e.timeStamp;
+  if(d>0)move(d);else if(e.clientY-drag.y0>40&&!drag.told){drag.told=true;tip('No going back. The feed only goes down.')}});
+let suppress=false;
+function drop(e){if(!drag||e.pointerId!==drag.id)return;if(drag.on){suppress=true;setTimeout(()=>suppress=false,50);
+  /* flings are capped so one careless flick can't burn the day's feed */
+  vel=e.timeStamp-drag.t>80?0:Math.max(0,Math.min(.22,drag.v));if(still)vel=0;if(!raf)raf=requestAnimationFrame(glide)}drag=null}
+feed.addEventListener('pointerup',drop);feed.addEventListener('pointercancel',drop);
+feed.addEventListener('click',e=>{if(suppress)return;const t=e.target.closest('.tile');if(t)grab(+t.dataset.i)});
+feed.addEventListener('wheel',e=>{e.preventDefault();if(e.deltaY<0){if(S&&S.p>0)tip('No going back. The feed only goes down.');return}
+  move(Math.min(e.deltaMode?e.deltaY*20:e.deltaY,70)/tick*.6);clearTimeout(feed.w);feed.w=setTimeout(save,300)},{passive:false});
+addEventListener('keydown',e=>{if(!S||S.done||!$('intro').hidden||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key;
+  if(k==='ArrowDown'||k==='PageDown'){e.preventDefault();move(.5);save()}
+  else if(k>='1'&&k<='5'){const i=tiles.findIndex((t,i)=>t.l===k-1&&onWire(i));if(i>=0)grab(i)}
+  else if(k==='Backspace'){e.preventDefault();undo()}
+  else if(k==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!$('keep').disabled)keep()}});
+$('keep').onclick=keep;$('undo').onclick=undo;$('share').onclick=share;
+$('snd').onclick=()=>{sound=!sound;store.set('sound',sound);paintSound();chirp(1200)};
+$('start').onclick=()=>begin('daily');$('prac0').onclick=$('prac1').onclick=()=>feeds&&words&&begin('practice');
+$('showbest').onclick=()=>{$('bestbox').hidden=false;$('showbest').hidden=true};
+addEventListener('resize',size);new ResizeObserver(size).observe(feed);
+addEventListener('pagehide',()=>S&&!S.done&&save());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const d=new Date();if(d.getDate()!==now.getDate()&&(!S||S.done))location.reload()}});
+
+/* intro picture and stars */
+$('pic').innerHTML=[['s',96,118,96],['c',153,118,62],['r',210,118,122],['o',267,118,84],['l',324,118,66],['t',96,220,60],['u',153,186,80],['e',267,208,60],['n',324,190,70]].map(([c,x,y,h])=>`<rect x="${x}" y="${y}" width="51" height="${h}" rx="11" fill="${vowel(c)?'#ffd84f':'#fffdf6'}" ${y===118?'stroke="#1b2146" stroke-width="4"':''}/><text x="${x+25.5}" y="${y+44}" text-anchor="middle" font-family="Lilita,Impact,sans-serif" font-size="40" fill="#1b2146">${c.toUpperCase()}</text>`).join('')+'<circle cx="420" cy="44" r="26" fill="#ffd84f"/><path d="M-900 116H1400" stroke="#1b2146" stroke-width="5"/><use href="#bird" x="202" y="52" width="70" height="63"/><g transform="translate(62 0) scale(-1 1)"><use href="#bird" x="0" y="78" width="40" height="36"/></g>';
+{let a=7,h='';for(let i=0;i<70;i++){a=a*16807%2147483647;const x=a%1500-500;a=a*16807%2147483647;h+=`<circle cx="${x}" cy="${a%110}" r="${a%3?1:1.7}"/>`}$('stars').innerHTML=h}
+paintSound();
+(async()=>{try{
+  const[f,w]=await Promise.all([fetch('feeds.json').then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('words.txt').then(r=>{if(!r.ok)throw 0;return r.text()})]);
+  feeds=f;words=new Set(w.split('\n'));const o=store.get('day'+dayNo),b=$('start');b.disabled=false;b.textContent=!o?`Start feed ${dayNo+1}`:o.done?'See today’s result':'Carry on with today’s feed';
+}catch(e){$('start').textContent='The feed didn’t load. Refresh to try again.'}})();
+}
+</script>
+</body>
+</html>

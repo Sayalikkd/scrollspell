@@ -1,0 +1,33 @@
+# Scrollspell
+
+A daily word game in a feed that ends.
+
+Five lanes of letter tiles scroll up past a wire. Tap letters while they touch the wire to spell words, and keep five words before the feed runs out. The feed only goes down, tall tiles stay reachable longer, and a word scores its length squared. Everyone gets the same feed each day.
+
+## Run it
+
+The game is static: no build step, no server, no accounts, no tracking.
+
+    npx serve site
+
+Netlify publishes the `site` folder (see `netlify.toml`), so every push to `main` deploys.
+
+## Files
+
+- `site/index.html`: the whole game
+- `site/feeds.json`: 400 daily feeds, then 30 practice feeds. Each record has the five lanes (`letter` + `height`), the solver's best score, and its words
+- `site/words.txt`: words the game accepts
+- `tools/build-feeds.js`: generates and solves the feeds
+
+## Make more feeds
+
+Daily feeds start on 16 December 2026 and repeat after 400 days. To regenerate:
+
+    cd tools && npm install && node build-feeds.js 400 30
+
+If you change the number of daily feeds, update `DAILY` in `site/index.html`.
+Regenerating replaces existing feeds, so append new records if players are mid-season.
+
+## Credits
+
+Word lists: `an-array-of-english-words` (MIT) and `wordlist-english` (SCOWL). Fonts: Lilita One and Figtree (SIL Open Font License).
