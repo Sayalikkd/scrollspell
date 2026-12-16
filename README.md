@@ -4,6 +4,8 @@ A daily word game in a feed that ends.
 
 Five lanes of letter tiles scroll up past a wire. Tap letters while they touch the wire to spell words, and keep five words before the feed runs out. The feed only goes down, tall tiles stay reachable longer, and a word scores its length squared. Everyone gets the same feed each day.
 
+The bulb gives a hint: the next letter of the longest word still reachable. The menu button returns to the rules, the daily feed and practice feeds without losing your place.
+
 ## Run it
 
 The game is static: no build step, no server, no accounts, no tracking.

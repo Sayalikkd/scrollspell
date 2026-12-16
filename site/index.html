@@ -125,7 +125,9 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 
 <main id="game" aria-label="Scrollspell game">
 <header><h1>Scrollspell</h1><div id="track" role="progressbar" aria-label="Feed scrolled" aria-valuemin="0" aria-valuemax="100"><div id="orb"></div></div>
-<button class="icon" id="snd" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button></header>
+<button class="icon" id="hint" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+<button class="icon" id="snd" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+<button class="icon" id="menu" aria-label="Main menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
 <div id="feed"><div id="lanes"></div>
 <div id="ground"><svg viewBox="0 0 480 170" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90C90 40 170 60 250 84s160 10 230-22v110H0z" fill="#10142f"/></svg><p></p></div>
 <div id="wire"><div class="sit" id="wren"><svg width="58" height="52" aria-hidden="true"><use href="#bird"/></svg></div></div>
@@ -140,7 +142,9 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 <svg id="pic" viewBox="0 0 480 285" aria-hidden="true"></svg>
 <ul><li><b>Scroll.</b> The feed only goes down. Tall tiles stay on the wire longer.</li>
 <li><b>Tap letters on the wire</b> to spell. Catch them in order; each tile works once.</li>
-<li><b>Keep five words</b> before the feed runs out. A word scores its length times itself, so 7 letters beat two 4s.</li></ul>
+<li><b>Keep five words</b> before the feed runs out. A word scores its length times itself, so 7 letters beat two 4s.</li>
+<li><b>Stuck?</b> Tap the bulb at the top for your next letter. The three lines bring you back here.</li></ul>
+<button class="btn" id="resume" hidden style="margin-bottom:10px">Back to your practice feed</button>
 <button class="btn" id="start" disabled>Loading today’s feed…</button>
 <button class="link" id="prac0">Try a practice feed first</button>
 </div></section>
@@ -154,6 +158,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 <button class="btn" id="showbest" aria-expanded="false">Show the wren’s words</button>
 <div id="bestbox" hidden><h3 style="margin-top:20px">The wren’s words</h3><ul class="ws dim" id="best"></ul></div>
 <button class="btn" id="prac1">Play a practice feed</button>
+<button class="btn" id="menu1">Main menu</button>
 <p id="foot"></p></div></section>
 
 <script>
@@ -295,6 +300,17 @@ addEventListener('keydown',e=>{if(!S||S.done||!$('intro').hidden||e.metaKey||e.c
 $('keep').onclick=keep;$('undo').onclick=undo;$('share').onclick=share;
 $('snd').onclick=()=>{sound=!sound;store.set('sound',sound);paintSound();chirp(1200)};
 $('start').onclick=()=>begin('daily');$('prac0').onclick=$('prac1').onclick=()=>feeds&&words&&begin('practice');
+function label(){const o=store.get('day'+dayNo),b=$('start');if(!feeds||!words)return;b.disabled=false;b.textContent=!o?`Start feed ${dayNo+1}`:o.done?'See today’s result':'Carry on with today’s feed'}
+function menu(){cancelAnimationFrame(raf);raf=vel=0;if(S&&!S.done)save();$('end').hidden=true;$('resume').hidden=!(S&&!S.done&&S.mode!=='daily');label();$('intro').hidden=false;$('intro').scrollTop=0;tip('')}
+$('menu').onclick=$('menu1').onclick=menu;
+$('resume').onclick=()=>{$('intro').hidden=true;draw()};
+/* hint: find the longest word still reachable from here, and reveal only its next letter */
+function reach(w,from){let p=S.p,first=-1;const used=new Set(S.used);for(const c of w.slice(from)){let best=-1,bt=1e9;tiles.forEach((t,i)=>{if(t.c===c&&!used.has(i)&&t.e>p){const g=Math.max(p,t.s);if(g<bt&&g<=END){bt=g;best=i}}});if(best<0)return-1;if(first<0)first=best;used.add(best);p=bt}return first}
+$('hint').onclick=()=>{if(!S||S.done||!words)return;const cur=text();let pick=null,ti=-1;
+  for(const w of words){if(w.length<Math.max(3,cur.length+1)||w.length>12||!w.startsWith(cur)||S.kept.includes(w)||(pick&&w.length<=pick.length))continue;const i=reach(w,cur.length);if(i>=0){pick=w;ti=i}}
+  if(!pick)return tip(cur?'No word grows from these letters. Try dropping one.':'No words left to find in this feed.',4000);
+  S.hints=(S.hints||0)+1;save();const L=pick[cur.length].toUpperCase();
+  tip(`Try a ${pick.length}-letter word. Next letter: ${L}, ${onWire(ti)?'on the wire now':'coming up'}.`,5000)};
 $('showbest').onclick=()=>{$('bestbox').hidden=false;$('showbest').hidden=true};
 addEventListener('resize',size);new ResizeObserver(size).observe(feed);
 addEventListener('pagehide',()=>S&&!S.done&&save());
@@ -306,7 +322,7 @@ $('pic').innerHTML=[['s',96,118,96],['c',153,118,62],['r',210,118,122],['o',267,
 paintSound();
 (async()=>{try{
   const[f,w]=await Promise.all([fetch('feeds.json').then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('words.txt').then(r=>{if(!r.ok)throw 0;return r.text()})]);
-  feeds=f;words=new Set(w.split('\n'));const o=store.get('day'+dayNo),b=$('start');b.disabled=false;b.textContent=!o?`Start feed ${dayNo+1}`:o.done?'See today’s result':'Carry on with today’s feed';
+  feeds=f;words=new Set(w.split('\n'));label();
 }catch(e){$('start').textContent='The feed didn’t load. Refresh to try again.'}})();
 }
 </script>
