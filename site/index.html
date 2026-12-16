@@ -12,6 +12,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#7cc7f2">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 @font-face{font-family:Lilita;src:url(lilita.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
@@ -167,6 +169,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 <button class="btn" id="resume" hidden style="margin-bottom:10px">Back to your practice feed</button>
 <button class="btn" id="start" disabled>Loading today’s feed…</button>
 <button class="link" id="prac0">Try a practice feed first</button>
+<button class="link" id="install" hidden>Install the app</button>
 </div></section>
 
 <section class="cover night" id="end" hidden aria-label="Result"><div class="in">
@@ -369,6 +372,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){const d=n
 $('pic').innerHTML=[['s',96,118,96],['c',153,118,62],['r',210,118,122],['o',267,118,84],['l',324,118,66],['t',96,220,60],['u',153,186,80],['e',267,208,60],['n',324,190,70]].map(([c,x,y,h])=>`<rect x="${x}" y="${y}" width="51" height="${h}" rx="11" fill="${vowel(c)?'#ffd84f':'#fffdf6'}" ${y===118?'stroke="#1b2146" stroke-width="4"':''}/><text x="${x+25.5}" y="${y+44}" text-anchor="middle" font-family="Lilita,Impact,sans-serif" font-size="40" fill="#1b2146">${c.toUpperCase()}</text>`).join('')+'<circle cx="420" cy="44" r="26" fill="#ffd84f"/><path d="M-900 116H1400" stroke="#1b2146" stroke-width="5"/><use href="#bird" x="202" y="52" width="70" height="63"/><g transform="translate(62 0) scale(-1 1)"><use href="#bird" x="0" y="78" width="40" height="36"/></g>';
 {let a=7,h='';for(let i=0;i<70;i++){a=a*16807%2147483647;const x=a%1500-500;a=a*16807%2147483647;h+=`<circle cx="${x}" cy="${a%110}" r="${a%3?1:1.7}"/>`}$('stars').innerHTML=h}
 paintSound();
+/* installable app: the browser offers the install, we show it on the menu; sw.js keeps the game playable offline */
+let offer=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e;$('install').hidden=false});
+addEventListener('appinstalled',()=>{offer=null;$('install').hidden=true});
+$('install').onclick=async()=>{if(!offer)return;const o=offer;offer=null;$('install').hidden=true;try{await o.prompt()}catch(e){}};
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)||location.hostname==='127.0.0.1')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 (async()=>{try{
   const[f,w,c]=await Promise.all([fetch('feeds.json').then(r=>{if(!r.ok)throw 0;return r.json()}),...['words.txt','hints.txt'].map(u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.text()}))]);
   feeds=f;words=new Set(w.split('\n'));common=c.split('\n');label();

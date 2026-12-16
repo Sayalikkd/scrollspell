@@ -18,8 +18,14 @@ The game is static: no build step, no server, no accounts, no tracking.
 
 Netlify publishes the `site` folder (see `netlify.toml`), so every push to `main` deploys.
 
+## Install it as an app
+
+The site is an installable web app. In Chrome on Android, use **Install the app** on the start screen, or the browser menu. It opens full screen and works offline after the first visit.
+
 ## Files
 
+- `site/manifest.webmanifest`, `site/icon-*.png`, `site/screen-*.png`: app name, icons and install screenshots
+- `site/sw.js`: offline support. Raise the version in `CACHE` if you ever need to clear players' cached files
 - `site/index.html`: the whole game
 - `site/feeds.json`: 400 daily feeds, then 30 practice feeds. Each record has the five lanes (`letter` + `height`), the solver's best score, and its words
 - `site/words.txt`: words the game accepts
