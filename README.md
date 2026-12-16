@@ -4,7 +4,7 @@ A daily word game in a feed that ends.
 
 Five lanes of letter tiles scroll up past a wire. Tap letters while they touch the wire to spell words, and keep five words before the feed runs out. The feed only goes down, tall tiles stay reachable longer, and a word scores its length squared. Everyone gets the same feed each day.
 
-The bulb gives a hint: the next letter of the longest word still reachable. The menu button returns to the rules, the daily feed and practice feeds without losing your place.
+The bulb gives a hint: the next letter of the longest everyday word still reachable. Each feed has three hints, and the shared result says how many were used. The menu button returns to the rules, the daily feed and practice feeds without losing your place.
 
 ## Run it
 
@@ -19,6 +19,7 @@ Netlify publishes the `site` folder (see `netlify.toml`), so every push to `main
 - `site/index.html`: the whole game
 - `site/feeds.json`: 400 daily feeds, then 30 practice feeds. Each record has the five lanes (`letter` + `height`), the solver's best score, and its words
 - `site/words.txt`: words the game accepts
+- `site/hints.txt`: the everyday words hints may point to
 - `tools/build-feeds.js`: generates and solves the feeds
 
 ## Make more feeds

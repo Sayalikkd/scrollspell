@@ -1,4 +1,4 @@
-// Generates site/words.txt and site/feeds.json.
+// Generates site/words.txt, site/hints.txt and site/feeds.json.
 // Usage: cd tools && npm install && node build-feeds.js [dailyCount] [practiceCount]
 const fs=require('fs'),path=require('path');
 const DAILY=+process.argv[2]||400,PRACTICE=+process.argv[3]||30;
@@ -13,6 +13,9 @@ const rude=/(fuck|shit|cunt|cock|dick|puss|bitch|bastard|slut|whore|nigg|fag|rap
 const common=[...new Set([...lv['english/10'],...lv['english/20'],...lv['english/35']])]
   .filter(w=>/^[a-z]{3,9}$/.test(w)&&ok.has(w)&&!rude.test(w));
 fs.writeFileSync(out('words.txt'),all.sort().join('\n'));
+// Hints only ever point at the most familiar words.
+const easy=new Set([...lv['english/10'],...lv['english/20']]);
+fs.writeFileSync(out('hints.txt'),common.filter(w=>easy.has(w)).sort().join('\n'));
 
 // Trie
 const kid=[new Int32Array(26)],end=[0];

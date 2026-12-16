@@ -32,6 +32,8 @@ header h1{font-size:24px}
 #track{flex:1;margin:0 8px 0 10px;height:6px;border-radius:3px;background:currentColor;position:relative;opacity:.9}
 #orb{position:absolute;top:50%;left:0;width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--sun);border:3px solid var(--ink)}
 .icon{width:44px;height:44px;margin:-6px -8px;display:grid;place-items:center}
+#hint{position:relative}#hint.out svg{opacity:.45}
+#hintn{position:absolute;top:3px;right:2px;min-width:18px;height:18px;border-radius:9px;background:var(--ink);color:#fff;border:1px solid #fff;font:700 13px/16px Figtree,sans-serif;text-align:center}
 .icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #feed{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #feed:active{cursor:grabbing}
@@ -99,6 +101,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .ws.dim i{background:#313a70;color:#fff}
 #end .btn{background:#313a70;margin-top:8px}
 #end .btn.go{background:var(--sun);flex:none}
+#hused{margin:-10px 0 20px;color:#d4daf9}
 #foot{color:#c3cbf5;margin:18px 0 0}
 @media(max-height:640px){#pic{height:170px}#word{height:46px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -125,7 +128,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 
 <main id="game" aria-label="Scrollspell game">
 <header><h1>Scrollspell</h1><div id="track" role="progressbar" aria-label="Feed scrolled" aria-valuemin="0" aria-valuemax="100"><div id="orb"></div></div>
-<button class="icon" id="hint" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+<button class="icon" id="hint" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span id="hintn" aria-hidden="true">3</span></button>
 <button class="icon" id="snd" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
 <button class="icon" id="menu" aria-label="Main menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
 <div id="feed"><div id="lanes"></div>
@@ -143,7 +146,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 <ul><li><b>Scroll.</b> The feed only goes down. Tall tiles stay on the wire longer.</li>
 <li><b>Tap letters on the wire</b> to spell. Catch them in order; each tile works once.</li>
 <li><b>Keep five words</b> before the feed runs out. A word scores its length times itself, so 7 letters beat two 4s.</li>
-<li><b>Stuck?</b> Tap the bulb at the top for your next letter. The three lines bring you back here.</li></ul>
+<li><b>Stuck?</b> Tap the bulb for your next letter. You get three hints a feed. The three lines bring you back here.</li></ul>
 <button class="btn" id="resume" hidden style="margin-bottom:10px">Back to your practice feed</button>
 <button class="btn" id="start" disabled>Loading today’s feed…</button>
 <button class="link" id="prac0">Try a practice feed first</button>
@@ -153,7 +156,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 <svg class="hill" viewBox="0 0 480 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g id="stars" fill="#fff"></g><circle cx="372" cy="50" r="27" fill="#ffe9a8"/><circle cx="361" cy="44" r="23" fill="#1b2146"/><path d="M-700 150C-300 90 80 110 240 136s500 0 940-30v90H-700z" fill="#10142f"/><path d="M70 92l34-27 34 27v38H70z" fill="#2d366e"/><path d="M62 96l42-34 42 34" fill="none" stroke="#4a56a0" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><rect x="94" y="97" width="20" height="18" rx="2" fill="#ffd84f"/><use href="#zbird" x="215" y="100" width="52" height="36"/><text x="272" y="96" font-family="Lilita,sans-serif" font-size="18" fill="#c3cbf5">z</text><text x="285" y="80" font-family="Lilita,sans-serif" font-size="25" fill="#c3cbf5">z</text></svg>
 <h2 id="rank" tabindex="-1"></h2><p id="say"></p>
 <div class="score"><div class="big" id="pts"></div><p id="of"></p></div><div class="bar"><i id="fill"></i></div>
-<h3>Your words</h3><ul class="ws" id="mine"></ul>
+<h3>Your words</h3><ul class="ws" id="mine"></ul><p id="hused"></p>
 <button class="btn go" id="share">Copy result to share</button>
 <button class="btn" id="showbest" aria-expanded="false">Show the wren’s words</button>
 <div id="bestbox" hidden><h3 style="margin-top:20px">The wren’s words</h3><ul class="ws dim" id="best"></ul></div>
@@ -163,14 +166,14 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 
 <script>
 {
-const $=i=>document.getElementById(i),LEN=48,END=LEN-1.6,DAILY=400,MAXW=5;
+const $=i=>document.getElementById(i),LEN=48,END=LEN-1.6,DAILY=400,MAXW=5,HINTS=3;
 const LAUNCH=[2026,11,16]; // feed number 1 (month is zero-based)
 const RANKS=[[1,'Nightingale','You matched the wren or better. It is pretending to be asleep.'],[.75,'Owl','Wide awake and very hard to fool.'],[.55,'Magpie','You know a shiny letter when you see one.'],[.38,'Sparrow','Quick, tidy, and never far from the next word.'],[.2,'Fledgling','You’re off the branch. Let a longer word build next time.'],[0,'Egg','Everyone starts here. Tomorrow, hatch.']];
 const store={get(k){try{return JSON.parse(localStorage.getItem('scrollspell:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('scrollspell:'+k,JSON.stringify(v))}catch(e){}}};
 const now=new Date(),today=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(...LAUNCH))/864e5);
 const dayNo=Math.max(0,today);
 const vowel=c=>'aeiou'.includes(c),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let feeds,words,S=null,tiles=[],tick=34,wireY=120,laneW=90,vel=0,raf=0,tipT,sound=store.get('sound')!==false,ctx;
+let feeds,words,common,S=null,tiles=[],tick=34,wireY=120,laneW=90,vel=0,raf=0,tipT,sound=store.get('sound')!==false,ctx;
 
 /* sky from day to night */
 const SKY=[[0,124,199,242],[.35,255,214,140],[.62,245,139,104],[.82,122,66,122],[1,27,33,70]];
@@ -190,7 +193,7 @@ function begin(mode){
   S=old||{mode,idx,p:0,used:[],cur:[],kept:[],lane:2,done:false};
   $('lanes').textContent='';tiles=[];
   feeds[idx].f.forEach((str,l)=>{let t=0;for(const m of str.matchAll(/([a-z])(\d)/g)){const h=+m[2],el=document.createElement('button'),b=document.createElement('b');b.textContent=m[1];el.append(b);el.className='tile'+(vowel(m[1])?' v':'');el.tabIndex=-1;el.dataset.i=tiles.length;el.setAttribute('aria-label',m[1].toUpperCase());$('lanes').append(el);tiles.push({c:m[1],l,s:t,e:t+h,el,b});t+=h}});
-  $('intro').hidden=$('end').hidden=true;vel=0;size();paintTray();
+  $('intro').hidden=$('end').hidden=true;vel=0;size();paintTray();paintHint();
   $('tip').dataset.first='1';tip(S.p?'Welcome back. Your feed waited.':matchMedia('(pointer:coarse)').matches?'Tap a letter on the wire, or swipe up':'Click letters on the wire, or press 1 to 5. Scroll for more.',6000);
 }
 function save(){if(S.mode==='daily')store.set('day'+dayNo,S)}
@@ -266,12 +269,13 @@ function finish(again){
   if(S.kept.length)rows($('mine'),S.kept);else $('mine').innerHTML='<li>No words this time.</li>';
   rows($('best'),f.w);$('best').querySelectorAll('i').forEach(i=>i.style.width=i.parentNode.children.length>10?'26px':'');
   $('bestbox').hidden=true;$('showbest').hidden=false;$('share').textContent='Copy result to share';
+  $('hused').textContent=S.hints?`You used ${S.hints} ${S.hints===1?'hint':'hints'}.`:'You used no hints.';
   $('foot').textContent=(daily?'That’s all the feed there is today. A new one arrives at midnight. ':'That was practice, so it doesn’t count. ')+(st?`You’ve finished ${st.n} daily ${st.n===1?'feed':'feeds'}; your best score is ${st.top}.`:'');
   $('intro').hidden=true;$('end').hidden=false;$('end').scrollTop=0;$('rank').focus({preventScroll:true});
 }
 async function share(){
   const f=feeds[S.idx],sc=score(S.kept),here=/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname)?'\n'+location.origin+location.pathname:'';
-  const t=`Scrollspell ${S.mode==='daily'?'#'+(dayNo+1):'practice'} 🐦 ${rankOf(sc/f.b)[1]}\n${sc} points\n${S.kept.map(w=>'🟨'.repeat(w.length)).join('\n')}\n🌙 Done scrolling${here}`;
+  const t=`Scrollspell ${S.mode==='daily'?'#'+(dayNo+1):'practice'} 🐦 ${rankOf(sc/f.b)[1]}\n${sc} points\n${S.kept.map(w=>'🟨'.repeat(w.length)).join('\n')}\n${S.hints?`💡 ${S.hints} ${S.hints===1?'hint':'hints'}`:'💡 No hints'}\n🌙 Done scrolling${here}`;
   try{if(navigator.share&&matchMedia('(pointer:coarse)').matches&&here){await navigator.share({text:t});return}}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);$('share').textContent='Copied'}catch(e){$('share').textContent='Copying was blocked by the browser'}
 }
@@ -306,11 +310,17 @@ $('menu').onclick=$('menu1').onclick=menu;
 $('resume').onclick=()=>{$('intro').hidden=true;draw()};
 /* hint: find the longest word still reachable from here, and reveal only its next letter */
 function reach(w,from){let p=S.p,first=-1;const used=new Set(S.used);for(const c of w.slice(from)){let best=-1,bt=1e9;tiles.forEach((t,i)=>{if(t.c===c&&!used.has(i)&&t.e>p){const g=Math.max(p,t.s);if(g<bt&&g<=END){bt=g;best=i}}});if(best<0)return-1;if(first<0)first=best;used.add(best);p=bt}return first}
-$('hint').onclick=()=>{if(!S||S.done||!words)return;const cur=text();let pick=null,ti=-1;
-  for(const w of words){if(w.length<Math.max(3,cur.length+1)||w.length>12||!w.startsWith(cur)||S.kept.includes(w)||(pick&&w.length<=pick.length))continue;const i=reach(w,cur.length);if(i>=0){pick=w;ti=i}}
-  if(!pick)return tip(cur?'No word grows from these letters. Try dropping one.':'No words left to find in this feed.',4000);
-  S.hints=(S.hints||0)+1;save();const L=pick[cur.length].toUpperCase();
-  tip(`Try a ${pick.length}-letter word. Next letter: ${L}, ${onWire(ti)?'on the wire now':'coming up'}.`,5000)};
+const left=()=>Math.max(0,HINTS-(S&&S.hints||0));
+function paintHint(){const n=left();$('hintn').textContent=n;$('hint').setAttribute('aria-label',`Hint, ${n} left`);$('hint').classList.toggle('out',!n)}
+function showHint(h){tip(`Try a ${h.n}-letter word. Next letter: ${h.c}, ${onWire(h.i)?'on the wire now':'coming up'}.`,5000)}
+$('hint').onclick=()=>{if(!S||S.done||!common)return;const cur=text(),key=S.cur.join(),h=S.hint;
+  /* asking again before acting on a hint repeats it for free */
+  if(h&&h.key===key&&S.p<tiles[h.i].e&&!S.used.includes(h.i))return showHint(h);
+  if(!left())return tip('No hints left in this feed. You’ve got this.',4000);
+  let pick=null,ti=-1;
+  for(const w of common){if(w.length<=cur.length||!w.startsWith(cur)||S.kept.includes(w)||(pick&&w.length<=pick.length))continue;const i=reach(w,cur.length);if(i>=0){pick=w;ti=i}}
+  if(!pick)return tip(cur?'No everyday word grows from these letters. This didn’t use a hint.':'No everyday words left in this feed. This didn’t use a hint.',4000);
+  S.hints=(S.hints||0)+1;S.hint={key,i:ti,n:pick.length,c:pick[cur.length].toUpperCase()};save();paintHint();showHint(S.hint)};
 $('showbest').onclick=()=>{$('bestbox').hidden=false;$('showbest').hidden=true};
 addEventListener('resize',size);new ResizeObserver(size).observe(feed);
 addEventListener('pagehide',()=>S&&!S.done&&save());
@@ -321,8 +331,8 @@ $('pic').innerHTML=[['s',96,118,96],['c',153,118,62],['r',210,118,122],['o',267,
 {let a=7,h='';for(let i=0;i<70;i++){a=a*16807%2147483647;const x=a%1500-500;a=a*16807%2147483647;h+=`<circle cx="${x}" cy="${a%110}" r="${a%3?1:1.7}"/>`}$('stars').innerHTML=h}
 paintSound();
 (async()=>{try{
-  const[f,w]=await Promise.all([fetch('feeds.json').then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('words.txt').then(r=>{if(!r.ok)throw 0;return r.text()})]);
-  feeds=f;words=new Set(w.split('\n'));label();
+  const[f,w,c]=await Promise.all([fetch('feeds.json').then(r=>{if(!r.ok)throw 0;return r.json()}),...['words.txt','hints.txt'].map(u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.text()}))]);
+  feeds=f;words=new Set(w.split('\n'));common=c.split('\n');label();
 }catch(e){$('start').textContent='The feed didn’t load. Refresh to try again.'}})();
 }
 </script>
