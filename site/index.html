@@ -61,9 +61,17 @@ footer>div{max-width:480px;margin:auto;padding:12px 14px calc(14px + env(safe-ar
 #kept{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0;padding:0;list-style:none}
 #kept li{height:26px;border-radius:7px;background:#313a70;font-size:13px;font-weight:700;display:grid;place-items:center;overflow:hidden;white-space:nowrap}
 #kept li.f{background:var(--sun);color:var(--ink)}
-#word{height:58px;display:flex;align-items:center;justify-content:center;font:400 38px/1 Lilita,Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em}
-#word.l{font-size:29px}
-#word.e{font:500 16px/1.3 Figtree,sans-serif;text-transform:none;letter-spacing:0;color:#c3cbf5;text-align:center}
+#mid{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;margin:0 -4px}
+.mini{height:52px;padding:0;border-radius:10px;font-size:13px;font-weight:600;line-height:1.1;display:grid;place-items:center;align-content:center;gap:3px;color:#fff}
+.mini svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mini:disabled{color:#7f89c4;cursor:default}
+#put{visibility:hidden}#put.show{visibility:visible}
+#hold{position:absolute;left:0;right:0;bottom:12px;width:calc(100% - 24px);max-width:440px;margin:auto;background:var(--ink);color:#fff;border-radius:16px;padding:14px;z-index:7;cursor:default;box-shadow:0 0 0 3px var(--sun)}
+#hold p{margin:0 0 12px;font-weight:600;text-align:center}
+#hold .btn{flex:1;padding:0 8px}
+#feed.held #tip{bottom:auto;top:8px}
+#word{height:58px;white-space:nowrap;display:flex;align-items:center;justify-content:center;font:400 38px/1 Lilita,Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+#word.e{white-space:normal;font:500 16px/1.3 Figtree,sans-serif;text-transform:none;letter-spacing:0;color:#c3cbf5;text-align:center}
 .row{display:flex;gap:8px}
 .btn{min-height:48px;padding:0 18px;border-radius:12px;background:#313a70;color:#fff;font-weight:700}
 .btn.go{flex:1;background:var(--sun);color:var(--ink)}
@@ -134,8 +142,9 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 <div id="feed"><div id="lanes"></div>
 <div id="ground"><svg viewBox="0 0 480 170" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90C90 40 170 60 250 84s160 10 230-22v110H0z" fill="#10142f"/></svg><p></p></div>
 <div id="wire"><div class="sit" id="wren"><svg width="58" height="52" aria-hidden="true"><use href="#bird"/></svg></div></div>
-<div id="tip" role="status"></div></div>
-<footer><div><ol id="kept" aria-label="Kept words"></ol><div id="word" aria-live="polite"></div>
+<div id="tip" role="status"></div>
+<div id="hold" role="alertdialog" aria-labelledby="holdt" hidden><p id="holdt">Still with me? You’ve scrolled a while without catching a letter.</p><div class="row"><button class="btn" id="goback">Go back</button><button class="btn go" id="goon">Keep scrolling</button></div></div></div>
+<footer><div><ol id="kept" aria-label="Kept words"></ol><div id="mid"><button class="mini" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V6M6 11l6-6 6 6"/></svg>Back a line</button><div id="word" aria-live="polite"></div><button class="mini" id="put"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span id="putn">Put back</span></button></div>
 <div class="row"><button class="btn" id="undo">Drop letter</button><button class="btn go" id="keep">Keep word</button></div></div></footer>
 <div class="sr" id="live" aria-live="polite"></div>
 </main>
@@ -146,7 +155,8 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 <ul><li><b>Scroll.</b> The feed only goes down. Tall tiles stay on the wire longer.</li>
 <li><b>Tap letters on the wire</b> to spell. Catch them in order; each tile works once.</li>
 <li><b>Keep five words</b> before the feed runs out. A word scores its length times itself, so 7 letters beat two 4s.</li>
-<li><b>Stuck?</b> Tap the bulb for your next letter. You get three hints a feed. The three lines bring you back here.</li></ul>
+<li><b>Stuck?</b> Tap the bulb for your next letter. You get three hints a feed. The three lines bring you back here.</li>
+<li><b>Slipped?</b> For each word you can go back a line once and put back two dropped letters.</li></ul>
 <button class="btn" id="resume" hidden style="margin-bottom:10px">Back to your practice feed</button>
 <button class="btn" id="start" disabled>Loading today’s feed…</button>
 <button class="link" id="prac0">Try a practice feed first</button>
@@ -166,7 +176,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 
 <script>
 {
-const $=i=>document.getElementById(i),LEN=48,END=LEN-1.6,DAILY=400,MAXW=5,HINTS=3;
+const $=i=>document.getElementById(i),LEN=48,END=LEN-1.6,DAILY=400,MAXW=5,HINTS=3,LINE=3,HOLD=7,PUTS=2; // LINE: ticks 'Back a line' rewinds. HOLD: ticks of scrolling without a catch before the wren stops the feed
 const LAUNCH=[2026,11,16]; // feed number 1 (month is zero-based)
 const RANKS=[[1,'Nightingale','You matched the wren or better. It is pretending to be asleep.'],[.75,'Owl','Wide awake and very hard to fool.'],[.55,'Magpie','You know a shiny letter when you see one.'],[.38,'Sparrow','Quick, tidy, and never far from the next word.'],[.2,'Fledgling','You’re off the branch. Let a longer word build next time.'],[0,'Egg','Everyone starts here. Tomorrow, hatch.']];
 const store={get(k){try{return JSON.parse(localStorage.getItem('scrollspell:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('scrollspell:'+k,JSON.stringify(v))}catch(e){}}};
@@ -193,7 +203,7 @@ function begin(mode){
   S=old||{mode,idx,p:0,used:[],cur:[],kept:[],lane:2,done:false};
   $('lanes').textContent='';tiles=[];
   feeds[idx].f.forEach((str,l)=>{let t=0;for(const m of str.matchAll(/([a-z])(\d)/g)){const h=+m[2],el=document.createElement('button'),b=document.createElement('b');b.textContent=m[1];el.append(b);el.className='tile'+(vowel(m[1])?' v':'');el.tabIndex=-1;el.dataset.i=tiles.length;el.setAttribute('aria-label',m[1].toUpperCase());$('lanes').append(el);tiles.push({c:m[1],l,s:t,e:t+h,el,b});t+=h}});
-  $('intro').hidden=$('end').hidden=true;vel=0;size();paintTray();paintHint();
+  $('intro').hidden=$('end').hidden=true;vel=0;S.at??=S.p;S.gate??=S.p;size();paintTray();paintHint();paintHold();
   $('tip').dataset.first='1';tip(S.p?'Welcome back. Your feed waited.':matchMedia('(pointer:coarse)').matches?'Tap a letter on the wire, or swipe up':'Click letters on the wire, or press 1 to 5. Scroll for more.',6000);
 }
 function save(){if(S.mode==='daily')store.set('day'+dayNo,S)}
@@ -223,22 +233,37 @@ function draw(){
   if(row!==lastRow){lastRow=row;clearTimeout(draw.t);draw.t=setTimeout(()=>$('live').textContent='On the wire: '+(row||'nothing'),500)}
 }
 function bottom(){return S.p>=END-.01}
-function move(d){if(d<=0||!S||S.done)return;const was=bottom();S.p=Math.min(END,S.p+d);if($('tip').dataset.first){$('tip').dataset.first='';tip('')}draw();if(!was&&bottom()){vel=0;paintTray();tip('That’s the bottom. Use what’s left on the wire.',5000)}}
+function move(d){if(d<=0||!S||S.done||busy||held())return;const was=bottom();S.p=Math.min(END,S.gate+HOLD,S.p+d);if($('tip').dataset.first){$('tip').dataset.first='';tip('')}draw();paintBack();if(held()){vel=0;drag=null;tip('');save();return paintHold()}if(!was&&bottom()){vel=0;paintTray();tip('That’s the bottom. Use what’s left on the wire.',5000)}}
 function glide(){raf=0;if(vel<.004){vel=0;save();return}move(vel);vel*=.9;raf=requestAnimationFrame(glide)}
 
+/* Slips a player can take back. None can raise the best possible score: rewinding stops where
+   the last letter was caught, so it only undoes empty scrolling. 'Back a line' works once per
+   word; going back from the stop is always allowed. */
+let busy=false;
+const held=()=>S.p<END-.01&&S.p>=S.gate+HOLD-1e-6;
+const lineBack=()=>S.back?S.p:Math.max(S.at,S.p-LINE,0),holdBack=()=>Math.max(S.at,S.p-HOLD,0);
+function paintBack(){$('back').disabled=S.p-lineBack()<.05}
+function paintHold(){const h=held();$('feed').classList.toggle('held',h);$('hold').hidden=!h}
+function rewind(to,free){if(busy||to>=S.p)return;busy=true;cancelAnimationFrame(raf);raf=vel=0;drag=null;if(!free)S.back=true;chirp(1000,600);
+  const from=S.p,t0=performance.now(),s=S,end=()=>{busy=false;s.p=s.gate=to;save();if(S===s){draw();paintTray();paintHold()}};
+  $('hold').hidden=true;if(still)return end();
+  (function step(t){const k=Math.min(1,Math.max(0,t-t0)/260);if(S!==s||k>=1)return end();s.p=from+(to-from)*(1-(1-k)**3);draw();requestAnimationFrame(step)})(t0)}
+function goOn(){S.gate=S.p;save();paintHold()}
+function nudge(){tip(S.back?'You’ve gone back once for this word. The feed only goes down.':'Swiping can’t go back. Use Back a line, once per word.')}
 function grab(i){
-  if(!S||S.done)return;const t=tiles[i];
+  if(!S||S.done||busy)return;const t=tiles[i];
   if(S.used.includes(i))return;
   if(S.p>=t.e)return tip('That one got away. The feed only goes down.');
   if(!onWire(i))return tip('Scroll that letter up to the wire first');
   if(S.cur.length>=12)return tip('12 letters is the limit');
-  vel=0;S.used.push(i);S.cur.push(i);S.lane=t.l;hop();chirp(900+S.cur.length*130);tip('');save();draw();paintTray();
+  vel=0;S.used.push(i);S.cur.push(i);S.lane=t.l;S.at=S.gate=S.p;S.drops=[];hop();chirp(900+S.cur.length*130);tip('');save();draw();paintTray();paintHold();
 }
 function hop(c='hop'){const w=$('wren');w.classList.remove('hop','no');void w.offsetWidth;w.classList.add(c)}
 function paintTray(){
   $('kept').replaceChildren(...Array.from({length:MAXW},(_,i)=>{const li=document.createElement('li'),w=S.kept[i];if(w){li.textContent=w.length>8?w.slice(0,7)+'…':w;li.className='f';li.setAttribute('aria-label',w)}return li}));
   const w=text(),good=words&&words.has(w)&&!S.kept.includes(w),W=$('word');
-  W.className=w?(w.length>9?'l':''):'e';
+  W.className=w?'':'e';W.style.fontSize=w?Math.min(38,W.clientWidth/w.length/.66)+'px':'';
+  const can=(S.drops||[]).length&&(S.puts||0)<PUTS;$('put').classList.toggle('show',!!can);if(can){const c=tiles[S.drops[S.drops.length-1]].c.toUpperCase();$('putn').textContent='Put back '+c}paintBack();
   W.textContent=w||(bottom()?'Nothing more below. Finish when you’re ready.':S.kept.length?`${MAXW-S.kept.length} more ${MAXW-S.kept.length===1?'word':'words'} to go`:'Letters you tap land here');
   $('undo').disabled=!w;
   const k=$('keep');
@@ -246,14 +271,15 @@ function paintTray(){
   else{k.textContent=good?`Keep word for ${w.length*w.length} points`:S.kept.includes(w)?'Already kept':w.length>=3?'Not a word yet':'Keep word';k.disabled=!good}
 }
 function keep(){
-  const w=text();
-  if(words.has(w)&&!S.kept.includes(w)){S.kept.push(w);S.cur=[];hop();[0,.09,.18].forEach((a,i)=>chirp(1200+i*300,1700+i*300,.08,a));
+  if(busy)return;const w=text();
+  if(words.has(w)&&!S.kept.includes(w)){S.kept.push(w);S.cur=[];S.drops=[];S.puts=0;S.back=false;hop();[0,.09,.18].forEach((a,i)=>chirp(1200+i*300,1700+i*300,.08,a));
     if(S.kept.length===MAXW)return finish();
     save();paintTray();tip(`${w.toUpperCase()} kept`)}
   else if(bottom())finish();
   else if(w){hop('no');tip('Not in the word list')}
 }
-function undo(){if(!S.cur.length)return;S.cur.pop();chirp(700,450);save();paintTray();tip('Dropped for good')}
+function undo(){if(busy||!S.cur.length)return;S.drops=[...(S.drops||[]),S.cur.pop()].slice(-PUTS);chirp(700,450);save();paintTray();if((S.puts||0)>=PUTS)tip('Dropped for good. Both put-backs are used for this word.')}
+function putBack(){if(busy||!(S.drops||[]).length||(S.puts||0)>=PUTS)return;S.cur.push(S.drops.pop());S.puts=(S.puts||0)+1;hop();chirp(800,1200);save();paintTray();const n=PUTS-S.puts;tip(n?'Back in the word. You can do that once more for this word.':'Back in the word. That was the last put-back for this word.')}
 
 const score=ws=>ws.reduce((a,w)=>a+w.length*w.length,0);
 const rankOf=r=>RANKS.find(x=>r>=x[0]);
@@ -287,25 +313,28 @@ feed.addEventListener('pointerdown',e=>{if(e.button)return;cancelAnimationFrame(
 feed.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
   if(!drag.on){if(Math.abs(e.clientY-drag.y0)<8)return;drag.on=true;feed.setPointerCapture(e.pointerId);drag.y=e.clientY;drag.t=e.timeStamp;return}
   const d=(drag.y-e.clientY)/tick,dt=Math.max(1,e.timeStamp-drag.t);drag.v=.6*drag.v+.4*(d/dt*16);drag.y=e.clientY;drag.t=e.timeStamp;
-  if(d>0)move(d);else if(e.clientY-drag.y0>40&&!drag.told){drag.told=true;tip('No going back. The feed only goes down.')}});
+  if(d>0)move(d);else if(e.clientY-drag.y0>40&&!drag.told){drag.told=true;nudge()}});
 let suppress=false;
 function drop(e){if(!drag||e.pointerId!==drag.id)return;if(drag.on){suppress=true;setTimeout(()=>suppress=false,50);
   /* flings are capped so one careless flick can't burn the day's feed */
   vel=e.timeStamp-drag.t>80?0:Math.max(0,Math.min(.22,drag.v));if(still)vel=0;if(!raf)raf=requestAnimationFrame(glide)}drag=null}
 feed.addEventListener('pointerup',drop);feed.addEventListener('pointercancel',drop);
 feed.addEventListener('click',e=>{if(suppress)return;const t=e.target.closest('.tile');if(t)grab(+t.dataset.i)});
-feed.addEventListener('wheel',e=>{e.preventDefault();if(e.deltaY<0){if(S&&S.p>0)tip('No going back. The feed only goes down.');return}
+feed.addEventListener('wheel',e=>{e.preventDefault();if(e.deltaY<0){if(S&&S.p>0)nudge();return}
   move(Math.min(e.deltaMode?e.deltaY*20:e.deltaY,70)/tick*.6);clearTimeout(feed.w);feed.w=setTimeout(save,300)},{passive:false});
 addEventListener('keydown',e=>{if(!S||S.done||!$('intro').hidden||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key;
   if(k==='ArrowDown'||k==='PageDown'){e.preventDefault();move(.5);save()}
   else if(k>='1'&&k<='5'){const i=tiles.findIndex((t,i)=>t.l===k-1&&onWire(i));if(i>=0)grab(i)}
+  else if(k==='ArrowUp'){e.preventDefault();rewind(lineBack())}
+  else if(k==='z'||k==='Z')putBack();
   else if(k==='Backspace'){e.preventDefault();undo()}
   else if(k==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!$('keep').disabled)keep()}});
+$('hold').addEventListener('pointerdown',e=>e.stopPropagation());$('goon').onclick=goOn;$('goback').onclick=()=>rewind(holdBack(),true);$('back').onclick=()=>rewind(lineBack());$('put').onclick=putBack;
 $('keep').onclick=keep;$('undo').onclick=undo;$('share').onclick=share;
 $('snd').onclick=()=>{sound=!sound;store.set('sound',sound);paintSound();chirp(1200)};
 $('start').onclick=()=>begin('daily');$('prac0').onclick=$('prac1').onclick=()=>feeds&&words&&begin('practice');
 function label(){const o=store.get('day'+dayNo),b=$('start');if(!feeds||!words)return;b.disabled=false;b.textContent=!o?`Start feed ${dayNo+1}`:o.done?'See today’s result':'Carry on with today’s feed'}
-function menu(){cancelAnimationFrame(raf);raf=vel=0;if(S&&!S.done)save();$('end').hidden=true;$('resume').hidden=!(S&&!S.done&&S.mode!=='daily');label();$('intro').hidden=false;$('intro').scrollTop=0;tip('')}
+function menu(){cancelAnimationFrame(raf);raf=vel=0;busy=false;if(S&&!S.done)save();$('end').hidden=true;$('resume').hidden=!(S&&!S.done&&S.mode!=='daily');label();$('intro').hidden=false;$('intro').scrollTop=0;tip('')}
 $('menu').onclick=$('menu1').onclick=menu;
 $('resume').onclick=()=>{$('intro').hidden=true;draw()};
 /* hint: find the longest word still reachable from here, and reveal only its next letter */
@@ -313,7 +342,7 @@ function reach(w,from){let p=S.p,first=-1;const used=new Set(S.used);for(const c
 const left=()=>Math.max(0,HINTS-(S&&S.hints||0));
 function paintHint(){const n=left();$('hintn').textContent=n;$('hint').setAttribute('aria-label',`Hint, ${n} left`);$('hint').classList.toggle('out',!n)}
 function showHint(h){tip(`Try a ${h.n}-letter word. Next letter: ${h.c}, ${onWire(h.i)?'on the wire now':'coming up'}.`,5000)}
-$('hint').onclick=()=>{if(!S||S.done||!common)return;const cur=text(),key=S.cur.join(),h=S.hint;
+$('hint').onclick=()=>{if(!S||S.done||busy||!common)return;const cur=text(),key=S.cur.join(),h=S.hint;
   /* asking again before acting on a hint repeats it for free */
   if(h&&h.key===key&&S.p<tiles[h.i].e&&!S.used.includes(h.i))return showHint(h);
   if(!left())return tip('No hints left in this feed. You’ve got this.',4000);

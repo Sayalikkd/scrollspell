@@ -6,6 +6,8 @@ Five lanes of letter tiles scroll up past a wire. Tap letters while they touch t
 
 The bulb gives a hint: the next letter of the longest everyday word still reachable. Each feed has three hints, and the shared result says how many were used. The menu button returns to the rules, the daily feed and practice feeds without losing your place.
 
+For each word a player can go back one line and put back two dropped letters. If someone scrolls about two tiles' height without catching anything, the feed stops and asks whether to go back or keep scrolling, so an absent-minded swipe can't run to the bottom.
+
 ## Run it
 
 The game is static: no build step, no server, no accounts, no tracking.
